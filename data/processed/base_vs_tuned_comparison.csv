@@ -1,0 +1,4 @@
+﻿Model_Family,Samples,Base_R2,Tuned_R2,Diff_R2 (Tuned - Base),Base_RMSE,Tuned_RMSE,Diff_RMSE (Tuned - Base)
+XGBoost,300,0.3103,0.3099,-0.0004,48583.17,48597.88,14.71
+LightGBM,300,0.2779,0.292,0.0141,49712.73,49226.0,-486.73
+Random Forest,300,0.246,0.1763,-0.0697,50798.68,53094.37,2295.69

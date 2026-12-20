@@ -1,0 +1,18 @@
+{
+  "project_title": "A GIS and ML-Based Land Parcel Valuation System for Decision Support",
+  "study_area": "Istanbul, Türkiye (39 Districts / İlçeler)",
+  "course": "CME434 Geographic Information Systems",
+  "department": "Department of Computer Engineering",
+  "university": "Karabük University",
+  "supervisor": "Dr. Öğr. Üyesi Sohaib K. M. Abujayyab",
+  "group_members": [
+    { "name": "ABDULLA SABAA ALLIL", "student_number": "2210213553" },
+    { "name": "AHMED AL-SOUDI", "student_number": "2210213530" },
+    { "name": "OMAR AHMED", "student_number": "2210213614" },
+    { "name": "MOHAMMAD MEZEL", "student_number": "2210213525" }
+  ],
+  "disclaimer": "Guidance Only: Predicted land values (TL/m²) and Land Price Indices are produced by a statistical/machine learning spatial model for decision support and academic research. They are NOT an official appraisal by a licensed valuation expert.",
+  "github_url": "https://github.com/YOUR_USERNAME/istanbul-land-valuation-gis",
+  "zenodo_doi": "10.5281/zenodo.PENDING",
+  "hosted_url": "https://YOUR-SPACE-OR-APP-URL"
+}

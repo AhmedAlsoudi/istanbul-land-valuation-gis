@@ -1,0 +1,14 @@
+{
+  "global_morans_i": 0.6934,
+  "p_value_sim": 0.001,
+  "z_score_sim": 26.4011,
+  "n_samples": 300,
+  "knn_k": 8,
+  "lisa_counts": {
+    "Not Significant": 125,
+    "HH (High-High)": 85,
+    "LL (Low-Low)": 77,
+    "HL (High-Low)": 9,
+    "LH (Low-High)": 4
+  }
+}

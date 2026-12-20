@@ -1,0 +1,463 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Istanbul Land Parcel Valuation DSS — CME434 GIS</title>
+  <link rel="stylesheet" href="/static/vendor/leaflet/leaflet.css" />
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Persistent Header shown on every view/page -->
+    <header class="top-header">
+      <div class="brand-block">
+        <h1 id="hdr-title">A GIS and ML-Based Land Parcel Valuation System for Decision Support</h1>
+        <div class="attribution-line">
+          <span id="hdr-course">CME434 Geographic Information Systems • Karabük University</span>
+          <span>|</span>
+          <span>Supervisor: <strong id="hdr-supervisor">Dr. Öğr. Üyesi Sohaib K. M. Abujayyab</strong></span>
+          <span>|</span>
+          <span>Group Members: <strong id="hdr-members">ABDULLA SABAA ALLIL, AHMED AL-SOUDI, OMAR AHMED, MOHAMMAD MEZEL</strong></span>
+        </div>
+      </div>
+      <div class="header-right">
+        <span class="model-pill" id="hdr-model-pill">Model: Loading...</span>
+      </div>
+    </header>
+
+    <!-- Navigation Tabs -->
+    <nav class="nav-tabs" role="tablist">
+      <button class="nav-btn active" data-tab="explore">1. Valuation Map &amp; Inspector</button>
+      <button class="nav-btn" data-tab="buyer">2. Fair-Price Check &amp; Search</button>
+      <button class="nav-btn" data-tab="scenario">3. Urban Planning Scenarios</button>
+      <button class="nav-btn" data-tab="data">4. Upload, Retrain &amp; Download</button>
+      <button class="nav-btn" data-tab="analytics">5. Model Analytics &amp; Spatial Stats</button>
+    </nav>
+
+    <!-- Main Workspace -->
+    <main class="workspace" id="workspace">
+      <!-- Left Interactive Sidebar -->
+      <aside class="sidebar" id="sidebar">
+        <!-- TAB 1: EXPLORE -->
+        <section class="tab-pane active" id="tab-explore">
+          <div class="card">
+            <h3>Study Area Summary</h3>
+            <div class="kpi-grid">
+              <div class="kpi-box">
+                <div class="kpi-label">Active Parcels</div>
+                <div class="kpi-val" id="kpi-parcels">—</div>
+              </div>
+              <div class="kpi-box">
+                <div class="kpi-label">Grid Median (Index=100)</div>
+                <div class="kpi-val" id="kpi-median">—</div>
+              </div>
+              <div class="kpi-box">
+                <div class="kpi-label">Spatial Block CV R²</div>
+                <div class="kpi-val" id="kpi-r2">—</div>
+              </div>
+              <div class="kpi-box">
+                <div class="kpi-label">Spatial CV RMSE</div>
+                <div class="kpi-val" id="kpi-rmse">—</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <h3>Filter Listings &amp; Predictions</h3>
+            <div class="form-grid">
+              <div class="form-group">
+                <label for="flt-district">District (İlçe)</label>
+                <select id="flt-district"><option value="ALL">All 39 Districts</option></select>
+              </div>
+              <div class="form-group">
+                <label for="flt-value-class">Value Class</label>
+                <select id="flt-value-class">
+                  <option value="ALL">All Value Classes</option>
+                  <option value="Underpriced">Underpriced (&lt; -15%)</option>
+                  <option value="Fair">Fair (±15%)</option>
+                  <option value="Overpriced">Overpriced (&gt; +15%)</option>
+                </select>
+              </div>
+              <div class="form-group full">
+                <label for="flt-imar">Zoning (İmar Durumu)</label>
+                <select id="flt-imar"><option value="ALL">All Zoning Types</option></select>
+              </div>
+            </div>
+            <div class="btn-row" style="margin-top:8px;">
+              <button class="btn btn-primary btn-sm" id="btn-apply-filter">Apply Filter</button>
+              <button class="btn btn-outline btn-sm" id="btn-reset-filter">Reset</button>
+              <span id="flt-count" style="font-size:11.5px; color:var(--muted); align-self:center;"></span>
+            </div>
+          </div>
+
+          <div class="card">
+            <h3>Click Map or Select Parcel</h3>
+            <div class="alert alert-info" id="inspector-hint">
+              Click anywhere inside Istanbul on the map to compute local OSM &amp; Remote Sensing features and predict land value (TL/m² &amp; Price Index), or click any parcel circle to inspect listing details.
+            </div>
+            <div id="inspector-result" style="display:none; margin-top:8px;">
+              <div class="kpi-grid">
+                <div class="kpi-box">
+                  <div class="kpi-label">Predicted Value</div>
+                  <div class="kpi-val" id="ins-pred-tl">—</div>
+                </div>
+                <div class="kpi-box">
+                  <div class="kpi-label">Land Price Index (Med=100)</div>
+                  <div class="kpi-val" id="ins-index">—</div>
+                </div>
+                <div class="kpi-box">
+                  <div class="kpi-label">District &amp; Tier</div>
+                  <div class="kpi-val" id="ins-district" style="font-size:13px;">—</div>
+                </div>
+                <div class="kpi-box">
+                  <div class="kpi-label">Estimated Total (500 m² / Parcel)</div>
+                  <div class="kpi-val" id="ins-total" style="font-size:13px;">—</div>
+                </div>
+              </div>
+
+              <div id="ins-listing-box" style="display:none; margin-top:8px; padding:8px; background:rgba(15,23,42,0.7); border:1px solid var(--border); border-radius:8px;">
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
+                  <strong id="ins-pid">Parcel</strong>
+                  <span id="ins-fair-badge" class="badge">Fair</span>
+                </div>
+                <div class="feat-list" id="ins-listing-meta"></div>
+              </div>
+
+              <div style="margin-top:8px;">
+                <strong style="font-size:11.5px; color:var(--accent);">Locally Computed GIS &amp; Remote Sensing Features:</strong>
+                <div class="feat-list" id="ins-features"></div>
+              </div>
+
+              <div class="btn-row" style="margin-top:10px;">
+                <button class="btn btn-success btn-sm" id="btn-send-fair">Check Fair Price</button>
+                <button class="btn btn-warning btn-sm" id="btn-send-scenario">Run Scenario Here</button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- TAB 2: BUYER FAIR-PRICE CHECK & SEARCH -->
+        <section class="tab-pane" id="tab-buyer">
+          <div class="card">
+            <h3>Fair-Price Check for Buyers (±15%)</h3>
+            <div class="form-grid">
+              <div class="form-group">
+                <label for="fp-lat">Latitude (or click map)</label>
+                <input type="number" step="0.000001" id="fp-lat" value="41.0525" />
+              </div>
+              <div class="form-group">
+                <label for="fp-lon">Longitude</label>
+                <input type="number" step="0.000001" id="fp-lon" value="28.9850" />
+              </div>
+              <div class="form-group">
+                <label for="fp-m2">Parcel Area (m²)</label>
+                <input type="number" step="1" id="fp-m2" value="500" />
+              </div>
+              <div class="form-group">
+                <label for="fp-asking">Asking Total Price (TL)</label>
+                <input type="number" step="1000" id="fp-asking" value="25000000" />
+              </div>
+              <div class="form-group full">
+                <label for="fp-imar">Zoning (İmar Durumu)</label>
+                <select id="fp-imar"></select>
+              </div>
+              <div class="form-group">
+                <label for="fp-emsal">Kaks / Emsal</label>
+                <select id="fp-emsal"></select>
+              </div>
+              <div class="form-group">
+                <label for="fp-tapu">Tapu Durumu</label>
+                <select id="fp-tapu"></select>
+              </div>
+            </div>
+            <div class="btn-row" style="margin-top:9px;">
+              <button class="btn btn-primary" id="btn-run-fair">Evaluate Asking Price</button>
+              <button class="btn btn-outline btn-sm" id="btn-pick-fair-map">Pick Location on Map</button>
+            </div>
+            <div id="fp-result" style="display:none; margin-top:10px;"></div>
+          </div>
+
+          <div class="card">
+            <h3>Search Best-Value Listings</h3>
+            <div class="form-grid">
+              <div class="form-group">
+                <label for="sr-min-budget">Min Budget (TL)</label>
+                <input type="number" id="sr-min-budget" placeholder="e.g. 1000000" />
+              </div>
+              <div class="form-group">
+                <label for="sr-max-budget">Max Budget (TL)</label>
+                <input type="number" id="sr-max-budget" placeholder="e.g. 30000000" />
+              </div>
+              <div class="form-group">
+                <label for="sr-min-m2">Min Area (m²)</label>
+                <input type="number" id="sr-min-m2" placeholder="e.g. 200" />
+              </div>
+              <div class="form-group">
+                <label for="sr-max-m2">Max Area (m²)</label>
+                <input type="number" id="sr-max-m2" placeholder="e.g. 5000" />
+              </div>
+              <div class="form-group full">
+                <label for="sr-imar">Zoning (İmar Durumu)</label>
+                <select id="sr-imar"><option value="ALL">All Zoning Types</option></select>
+              </div>
+            </div>
+            <div class="btn-row" style="margin-top:8px;">
+              <button class="btn btn-success" id="btn-search">Find Best-Value Deals</button>
+              <button class="btn btn-outline btn-sm" id="btn-clear-search">Clear Highlights</button>
+            </div>
+            <div id="sr-status" style="font-size:11.5px; color:var(--muted); margin-top:6px;"></div>
+            <div class="table-wrap" style="margin-top:6px; max-height:220px;">
+              <table>
+                <thead>
+                  <tr>
+                    <th>ID</th>
+                    <th>District</th>
+                    <th>m²</th>
+                    <th>Ask TL/m²</th>
+                    <th>Pred TL/m²</th>
+                    <th>Diff</th>
+                  </tr>
+                </thead>
+                <tbody id="sr-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- TAB 3: URBAN PLANNING SCENARIOS -->
+        <section class="tab-pane" id="tab-scenario">
+          <div class="card">
+            <h3>Scenario Simulator (Emsal / Metro / Park)</h3>
+            <div class="form-grid">
+              <div class="form-group full">
+                <label for="sc-parcel">Base Parcel (or click map)</label>
+                <select id="sc-parcel">
+                  <option value="">-- Use Custom Map Coordinates Below --</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label for="sc-lat">Target Latitude</label>
+                <input type="number" step="0.000001" id="sc-lat" value="41.144025" />
+              </div>
+              <div class="form-group">
+                <label for="sc-lon">Target Longitude</label>
+                <input type="number" step="0.000001" id="sc-lon" value="28.460021" />
+              </div>
+              <div class="form-group">
+                <label for="sc-new-emsal">New Kaks / Emsal</label>
+                <select id="sc-new-emsal"></select>
+              </div>
+              <div class="form-group">
+                <label for="sc-new-gabari">New Gabari (Height)</label>
+                <select id="sc-new-gabari"></select>
+              </div>
+              <div class="form-group full">
+                <label for="sc-new-imar">New Zoning (İmar Durumu)</label>
+                <select id="sc-new-imar"></select>
+              </div>
+            </div>
+
+            <div style="margin-top:10px;">
+              <label>Add New Urban Infrastructure on Map:</label>
+              <div class="btn-row" style="margin-top:4px;">
+                <button class="btn btn-outline btn-sm sc-place-btn" data-infra="public_transport">+ Place Metro/Rail</button>
+                <button class="btn btn-outline btn-sm sc-place-btn" data-infra="park">+ Place Park</button>
+                <button class="btn btn-outline btn-sm sc-place-btn" data-infra="school">+ Place School</button>
+                <button class="btn btn-outline btn-sm sc-place-btn" data-infra="hospital">+ Place Hospital</button>
+              </div>
+              <div id="sc-infra-list" style="margin-top:6px;"></div>
+            </div>
+
+            <div class="btn-row" style="margin-top:10px;">
+              <button class="btn btn-warning" id="btn-run-scenario">Run Scenario Analysis</button>
+              <button class="btn btn-outline btn-sm" id="btn-clear-scenario">Clear Facilities</button>
+            </div>
+          </div>
+
+          <div class="card" id="sc-result-card" style="display:none;">
+            <h3>Scenario Impact (Before vs After)</h3>
+            <div id="sc-summary"></div>
+            <h4 style="margin:10px 0 6px; font-size:12px; color:var(--accent);">Nearby Parcels Spillover Impact (within 4 km)</h4>
+            <div class="table-wrap" style="max-height:200px;">
+              <table>
+                <thead>
+                  <tr>
+                    <th>ID</th>
+                    <th>District</th>
+                    <th>Before</th>
+                    <th>After</th>
+                    <th>Change</th>
+                  </tr>
+                </thead>
+                <tbody id="sc-affected-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- TAB 4: UPLOAD, RETRAIN & DOWNLOAD -->
+        <section class="tab-pane" id="tab-data">
+          <div class="card">
+            <h3>1. Download Upload Templates</h3>
+            <p style="font-size:12px; color:var(--muted); margin:0 0 8px;">
+              Required columns: <code>latitude</code>, <code>longitude</code>, <code>m2</code>, <code>Imar_Durumu</code>, and <code>unit_tl_m2</code> or <code>Fiyat_TL</code>. Missing OSM &amp; Remote Sensing features are computed automatically on the local backend.
+            </p>
+            <div class="btn-row">
+              <a class="btn btn-outline btn-sm" href="/api/template/csv" download>Download CSV Template</a>
+              <a class="btn btn-outline btn-sm" href="/api/template/geojson" download>Download GeoJSON Template</a>
+            </div>
+          </div>
+
+          <div class="card">
+            <h3>2. Upload New Data (CSV or GeoJSON)</h3>
+            <input type="file" id="upload-file" accept=".csv,.geojson,.json" />
+            <div class="btn-row" style="margin-top:8px;">
+              <button class="btn btn-primary" id="btn-upload">Validate &amp; Preview Upload</button>
+            </div>
+            <div id="upload-feedback" style="margin-top:8px;"></div>
+          </div>
+
+          <div class="card">
+            <h3>3. Retrain Model &amp; Refresh Maps</h3>
+            <p style="font-size:12px; color:var(--muted); margin:0 0 8px;">
+              Retrains the model with validated new records using 5-fold Spatial Block CV, updates the study-area grid and Price Index map, and reports accuracy before vs after.
+            </p>
+            <div class="btn-row">
+              <button class="btn btn-success" id="btn-retrain" disabled>Retrain Model &amp; Update Maps</button>
+              <button class="btn btn-danger btn-sm" id="btn-reset-model">Reset to Base (v1.0.0)</button>
+            </div>
+            <div id="retrain-comparison" style="margin-top:10px;"></div>
+          </div>
+
+          <div class="card">
+            <h3>4. Download Valuation Results</h3>
+            <div class="btn-row">
+              <a class="btn btn-primary btn-sm" href="/api/download/parcels.csv" download>Parcels (CSV)</a>
+              <a class="btn btn-primary btn-sm" href="/api/download/parcels.geojson" download>Parcels (GeoJSON)</a>
+              <a class="btn btn-outline btn-sm" href="/api/download/grid.csv" download>Study Grid (CSV)</a>
+              <a class="btn btn-outline btn-sm" href="/api/download/grid.geojson" download>Study Grid (GeoJSON)</a>
+              <a class="btn btn-outline btn-sm" href="/api/download/models_comparison.csv" download>ML Metrics (CSV)</a>
+            </div>
+          </div>
+        </section>
+      </aside>
+
+      <!-- Map Container -->
+      <section class="map-container-wrap" id="map-wrap">
+        <div id="map"></div>
+        <div class="map-mode-banner" id="map-mode-banner"></div>
+
+        <!-- Layer Controls -->
+        <div class="map-toolbar">
+          <h4>Map Layers (Standalone)</h4>
+          <label class="toggle-line">
+            <input type="checkbox" id="lyr-offline-vec" checked />
+            <span>Offline Vector Basemap</span>
+          </label>
+          <label class="toggle-line">
+            <input type="checkbox" id="lyr-online-osm" />
+            <span>Optional Online OSM Tiles</span>
+          </label>
+          <label class="toggle-line">
+            <input type="checkbox" id="lyr-parcels" checked />
+            <span>Parcel Listings (300+)</span>
+          </label>
+          <div class="form-group" style="margin-top:4px;">
+            <label for="lyr-index-mode">Land Price Index Layer (Med=100)</label>
+            <select id="lyr-index-mode">
+              <option value="district">District Choropleth (39 İlçe)</option>
+              <option value="grid">Regular Grid (1 km Cells)</option>
+              <option value="none">Hidden</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Legend -->
+        <div class="map-legend">
+          <div class="legend-title">Land Price Index (Median = 100)</div>
+          <div class="legend-row"><span class="swatch" style="background:#1e3a8a;"></span> &lt; 60 (Very Low)</div>
+          <div class="legend-row"><span class="swatch" style="background:#0284c7;"></span> 60 – 90 (Below Median)</div>
+          <div class="legend-row"><span class="swatch" style="background:#10b981;"></span> 90 – 120 (Near Median = 100)</div>
+          <div class="legend-row"><span class="swatch" style="background:#f59e0b;"></span> 120 – 180 (High)</div>
+          <div class="legend-row"><span class="swatch" style="background:#dc2626;"></span> &gt; 180 (Prime)</div>
+          <div class="legend-title" style="margin-top:6px;">Parcels (Fair-Price ±15%)</div>
+          <div class="legend-row"><span class="swatch dot-swatch" style="background:#10b981;"></span> Underpriced (&lt; -15%)</div>
+          <div class="legend-row"><span class="swatch dot-swatch" style="background:#38bdf8;"></span> Fair (±15%)</div>
+          <div class="legend-row"><span class="swatch dot-swatch" style="background:#ef4444;"></span> Overpriced (&gt; +15%)</div>
+        </div>
+      </section>
+
+      <!-- TAB 5: ANALYTICS FULL PANEL -->
+      <section class="analytics-panel" id="analytics-panel">
+        <div class="analytics-grid">
+          <div class="card">
+            <h3>ML Models Comparison (5-Fold Spatial Block CV)</h3>
+            <div class="table-wrap" style="max-height:none;">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Model</th>
+                    <th>Samples</th>
+                    <th>Spatial R² (TL/m²)</th>
+                    <th>Spatial RMSE (TL/m²)</th>
+                  </tr>
+                </thead>
+                <tbody id="an-models-tbody"></tbody>
+              </table>
+            </div>
+            <div id="an-moran-box" class="alert alert-info" style="margin-top:10px;"></div>
+          </div>
+
+          <div class="card">
+            <h3>Model Version History (Updates &amp; Retraining)</h3>
+            <div class="table-wrap" style="max-height:none;">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Version</th>
+                    <th>Date (UTC)</th>
+                    <th>Samples</th>
+                    <th>Spatial R²</th>
+                    <th>RMSE (TL/m²)</th>
+                    <th>Grid Median</th>
+                  </tr>
+                </thead>
+                <tbody id="an-history-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="card">
+            <h3>SHAP Feature Importance (Best Model)</h3>
+            <img class="fig-img" src="/api/figures/shap_summary_best_model.png" alt="SHAP Summary Plot" />
+          </div>
+
+          <div class="card">
+            <h3>LISA Spatial Autocorrelation Map</h3>
+            <img class="fig-img" src="/api/figures/lisa_map.png" alt="LISA Cluster Map" />
+          </div>
+
+          <div class="card">
+            <h3>Sentinel-2 RGB Study Area (Istanbul, GEE)</h3>
+            <img class="fig-img" src="/api/figures/sentinel2_rgb_istanbul.png" alt="Sentinel-2 RGB Istanbul" />
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Persistent Disclaimer Footer on every view/page -->
+    <footer class="disclaimer-footer">
+      <span id="ftr-disclaimer">
+        Guidance Only: Estimated values (TL/m²) and Price Indices are produced by a spatial ML model for decision support and are NOT an official appraisal by a licensed valuation expert.
+      </span>
+      <span id="ftr-group" style="color:#94a3b8;">
+        Standalone Local Backend (No External GIS/GEE APIs Required)
+      </span>
+    </footer>
+  </div>
+
+  <script src="/static/vendor/leaflet/leaflet.js"></script>
+  <script src="/static/app.js"></script>
+</body>
+</html>

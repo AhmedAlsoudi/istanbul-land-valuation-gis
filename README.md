@@ -4,7 +4,7 @@
 
 > **Course:** CME434 Geographic Information Systems — Department of Computer Engineering, Karabük University  
 > **Supervisor:** Dr. Öğr. Üyesi Sohaib K. M. Abujayyab  
-> **Hosted Web GIS Application:** [https://YOUR-HOSTED-APP-URL](https://YOUR-HOSTED-APP-URL) *(Update after deploying to Hugging Face Spaces or Render)*
+> **Hosted Web GIS Application:** [https://YOUR-HOSTED-APP-URL](https://istanbul-land-valuation-gis-deploy.onrender.com) *(Update after deploying to Hugging Face Spaces or Render)*
 
 ---
 
